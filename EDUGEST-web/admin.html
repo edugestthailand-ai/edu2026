@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard & Print System | EDUGEST</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        /* --- THEME SETUP (Dark Glass Premium) --- */
+        :root {
+            --bg-main: #000000;
+            --glass-bg: rgba(20, 20, 20, 0.85);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+            --text-main: #ffffff;
+            --text-bright: #f0f0f0;
+            --brand-orange: #f97316;
+            --brand-purple: #a855f7;
+            --brand-green: #22c55e;
+            --brand-blue: #0ea5e9; /* SCI */
+            --brand-pink: #ec4899; /* ART */
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Prompt', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        /* Ambient Glow */
+        .glow-blob { position: fixed; border-radius: 50%; filter: blur(120px); z-index: -1; opacity: 0.4; }
+        .blob-1 { top: -20%; left: -10%; width: 600px; height: 600px; background: var(--brand-orange); }
+        .blob-2 { bottom: -20%; right: -10%; width: 700px; height: 700px; background: #0ea5e9; }
+
+        /* Login */
+        #login-section { height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .login-card {
+            background: rgba(30,30,30,0.9); backdrop-filter: blur(30px);
+            border: var(--glass-border); border-radius: 24px; padding: 40px;
+            width: 100%; max-width: 400px; text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        }
+        .custom-input {
+            background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3);
+            color: white; border-radius: 12px; padding: 12px 15px; width: 100%;
+            margin-bottom: 15px; outline: none; transition: 0.3s;
+        }
+        .custom-input:focus { border-color: var(--brand-orange); background: black; }
+        .btn-login {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            border: none; width: 100%; padding: 12px; border-radius: 12px;
+            color: white; font-weight: 700; transition: 0.3s;
+        }
+
+        /* Dashboard */
+        #dashboard-section { display: none; padding-bottom: 50px; }
+        .admin-nav {
+            padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 30px; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+            position: sticky; top: 0; z-index: 1000;
+        }
+
+        .stat-card {
+            background: var(--glass-bg); backdrop-filter: blur(20px);
+            border: var(--glass-border); border-radius: 20px; padding: 25px;
+            height: 100%; transition: 0.3s; position: relative; overflow: hidden;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--brand-orange); }
+        .stat-value { font-size: 2.5rem; font-weight: 800; line-height: 1; margin: 10px 0; text-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        .stat-label { color: var(--text-bright); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; }
+
+        /* Round Cards Specific */
+        .card-round-1 { border-left: 4px solid var(--brand-purple); }
+        .card-round-2 { border-left: 4px solid var(--brand-green); }
+
+        /* Countdown Style */
+        .countdown-box {
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Courier New', Courier, monospace;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .countdown-item { text-align: center; line-height: 1.2; }
+        .countdown-num { font-size: 1.1rem; font-weight: bold; color: var(--brand-orange); }
+        .countdown-txt { font-size: 0.6rem; color: #aaa; text-transform: uppercase; }
+
+        .progress-slim { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+        .progress-bar-sci { background-color: var(--brand-blue); }
+        .progress-bar-art { background-color: var(--brand-pink); }
+
+        .list-container {
+            background: var(--glass-bg); border: var(--glass-border);
+            border-radius: 20px; padding: 25px; height: 100%; display: flex; flex-direction: column;
+        }
+        
+        .scroll-area { flex-grow: 1; overflow-y: auto; max-height: 400px; padding-right: 10px; }
+        .scroll-area::-webkit-scrollbar { width: 6px; }
+        .scroll-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 10px; }
+
+        .list-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .list-row:last-child { border-bottom: none; }
+        
+        /* Utils */
+        h5 { color: white !important; font-weight: 700; }
+        .avatar { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #444, #222); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 15px; border: 1px solid rgba(255,255,255,0.2); }
+        .badge-sci { background: rgba(14, 165, 233, 0.3); color: #bae6fd; border: 1px solid #0ea5e9; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+        .badge-art { background: rgba(236, 72, 153, 0.3); color: #fbcfe8; border: 1px solid #ec4899; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+        .rank-bar-bg { width: 100px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+        .rank-bar-fill { height: 100%; background: var(--brand-orange); border-radius: 3px; }
+        
+        .loader { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid var(--brand-orange); border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: inline-block; margin-right: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Search & Modal */
+        .search-container { position: relative; }
+        .search-input { 
+            background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); 
+            color: white; border-radius: 20px; padding: 6px 15px 6px 35px; 
+            font-size: 0.9rem; outline: none; width: 200px; transition: 0.3s;
+        }
+        .search-input:focus { width: 280px; border-color: var(--brand-orange); background: black; }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #888; font-size: 0.8rem; }
+        
+        .modal-content {
+            background: rgba(20, 20, 20, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 20px;
+        }
+        .modal-header, .modal-footer { border-color: rgba(255,255,255,0.1); }
+        .btn-close { filter: invert(1); }
+        .search-result-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .search-result-item:hover { border-color: var(--brand-orange); background: rgba(255,255,255,0.1); }
+
+        /* --- PRINT SYSTEM STYLES (HIDDEN ON SCREEN) --- */
+        #print-container { display: none; }
+
+        @media print {
+            /* Hide everything normal */
+            body > * { display: none !important; }
+            /* Show only print container */
+            #print-container { 
+                display: block !important; 
+                position: absolute; 
+                top: 0; left: 0; width: 100%; height: 100%;
+                background: white; color: black;
+                font-family: 'Prompt', sans-serif;
+                padding: 0; margin: 0;
+            }
+            @page { size: A4; margin: 0; }
+            
+            /* Print Layout Structure */
+            .print-page { padding: 40px; height: 100vh; position: relative; box-sizing: border-box; }
+            
+            .print-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+            .print-logo { width: 60px; height: 60px; background: #eee; border-radius: 50%; object-fit: cover; }
+            
+            .print-row { display: flex; margin-bottom: 10px; }
+            .print-col-label { width: 140px; font-weight: bold; color: #555; }
+            .print-col-val { flex: 1; border-bottom: 1px dotted #999; }
+            
+            .print-box { border: 1px solid #000; padding: 15px; margin-top: 20px; border-radius: 8px; }
+            .print-title { font-size: 1.2rem; font-weight: bold; text-transform: uppercase; margin-bottom: 15px; }
+            
+            /* Section Divider */
+            .cut-line { 
+                border-top: 2px dashed #000; 
+                margin: 40px 0; 
+                position: relative; 
+                text-align: center; 
+            }
+            .cut-line::after { 
+                content: "✂️ ฉีกตามรอยปรุ (Cut Here)"; 
+                position: absolute; 
+                top: -12px; 
+                left: 50%; 
+                transform: translateX(-50%); 
+                background: white; 
+                padding: 0 10px; 
+                font-size: 0.8rem;
+                color: #555;
+            }
+
+            .signature-area { margin-top: 40px; display: flex; justify-content: space-between; text-align: center; }
+            .sign-box { width: 45%; }
+            .sign-line { border-bottom: 1px solid #000; height: 40px; margin-bottom: 5px; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="glow-blob blob-1"></div>
+    <div class="glow-blob blob-2"></div>
+
+    <section id="login-section">
+        <div class="login-card">
+            <img src="images/logo.jpg" width="80" class="rounded-circle mb-4 border border-2 border-white">
+            <h4 class="fw-bold mb-4 text-white">ADMIN DASHBOARD</h4>
+            <form>
+    <input type="text" id="username" class="custom-input" placeholder="Username">
+    
+    <input type="password" id="password" class="custom-input" placeholder="Password">
+    
+    <button type="button" class="btn-login" id="loginBtn" onclick="handleLogin()">เข้าสู่ระบบ</button>
+</form>
+            </form>
+            <p id="loginError" class="text-danger mt-3 small fw-bold" style="display:none;">รหัสผ่านไม่ถูกต้อง</p>
+        </div>
+    </section>
+
+    <section id="dashboard-section">
+        <div class="admin-nav">
+            <div class="container d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <img src="images/logo.jpg" width="40" class="rounded-circle me-3 border border-white">
+                    <span class="fw-bold text-white fs-5 d-none d-md-block">EDUGEST DASHBOARD</span>
+                </div>
+                
+                <div class="d-flex gap-3 align-items-center">
+                    <div class="search-container d-none d-sm-block">
+                        <i class="fa-solid fa-search search-icon"></i>
+                        <input type="text" id="searchInput" class="search-input" placeholder="ค้นหาชื่อ, โรงเรียน..." onkeyup="handleSearchEnter(event)">
+                    </div>
+
+                    <button onclick="refreshData()" class="btn btn-sm btn-dark border border-secondary rounded-pill px-3 text-white">
+                        <i id="refreshIcon" class="fa-solid fa-arrows-rotate me-2"></i>อัปเดต
+                    </button>
+                    <button onclick="logout()" class="btn btn-sm btn-outline-light rounded-pill px-3">Logout</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+           <div id="loadingData" style="position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: rgba(0,0,0,0.9); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+    
+    <div class="tech-ring"></div>
+    
+    <div class="tech-text">INITIALIZING SYSTEM...</div>
+
+    <style>
+        /* วงแหวนฟ้า */
+        .tech-ring {
+            width: 100px;
+            height: 100px;
+            border: 4px solid transparent;
+            border-top: 4px solid #00f2ff;
+            border-right: 4px solid #00f2ff;
+            border-radius: 50%;
+            animation: spinRing 1s linear infinite;
+            box-shadow: 0 0 20px #00f2ff; /* แสงฟุ้ง */
+            position: relative;
+        }
+        /* วงแหวนชมพูซ้อนข้างใน */
+        .tech-ring::after {
+            content: '';
+            position: absolute;
+            top: 5px; left: 5px; right: 5px; bottom: 5px;
+            border: 4px solid transparent;
+            border-bottom: 4px solid #ff0055;
+            border-left: 4px solid #ff0055;
+            border-radius: 50%;
+            animation: spinRingReverse 0.8s linear infinite;
+        }
+        /* ข้อความ */
+        .tech-text {
+            margin-top: 25px;
+            font-family: 'Courier New', Courier, monospace;
+            color: #fff;
+            letter-spacing: 4px;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            animation: pulseText 1.5s infinite;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        /* อนิเมชั่น */
+        @keyframes spinRing { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes spinRingReverse { 0% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }
+        @keyframes pulseText { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    </style>
+</div>
+
+            <div id="mainContent" style="display: none;">
+                
+                <div class="row g-4 mb-4 row-cols-1 row-cols-md-2 row-cols-lg-4">
+                    <div class="col">
+                        <div class="stat-card text-center">
+                            <div class="stat-label">ผู้สมัครทั้งหมด</div>
+                            <div class="stat-value text-white" id="totalCount">0</div>
+                            <small class="text-bright">คน</small>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="stat-card text-center">
+                            <div class="stat-label">จากโรงเรียน</div>
+                            <div class="stat-value text-info" id="schoolCount">0</div>
+                            <small class="text-bright">แห่งทั่วประเทศ</small>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="stat-card text-center">
+                            <div class="stat-label">ยอดขายรวม</div>
+                            <div class="stat-value text-warning" id="totalRevenue">0</div>
+                            <small class="text-bright">บาท (THB)</small>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="stat-card text-center">
+                            <div class="stat-label">สถานะระบบ</div>
+                            <div class="stat-value text-success" style="font-size: 1.8rem; margin-top: 15px;">
+                                <i class="fa-solid fa-wifi me-2"></i>ONLINE
+                            </div>
+                            <small class="text-bright">Real-time Sync</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="stat-card card-round-1">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <div class="stat-label text-white-50"><i class="fa-solid fa-calendar me-2"></i>รอบที่ 1 (4-6 เม.ย.)</div>
+                                    <div class="stat-value text-white mt-1" id="round1Count" style="font-size: 2.2rem;">0</div>
+                                </div>
+                                <div class="text-end text-white-50 opacity-25">
+                                    <i class="fa-solid fa-user-group fa-3x"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="d-flex justify-content-between small text-white-50 mb-1">
+                                    <span>SCI: <b class="text-info" id="r1SciCount">0</b></span>
+                                    <span>ART: <b class="text-danger" id="r1ArtCount">0</b></span>
+                                </div>
+                                <div class="progress progress-slim">
+                                    <div id="r1SciBar" class="progress-bar progress-bar-sci" style="width: 50%"></div>
+                                    <div id="r1ArtBar" class="progress-bar progress-bar-art" style="width: 50%"></div>
+                                </div>
+                            </div>
+                            <div class="countdown-box" id="timer-r1">
+                                <div class="countdown-item"><div class="countdown-num" id="r1-d">00</div><div class="countdown-txt">Days</div></div>
+                                <div class="countdown-item"><div class="countdown-num" id="r1-h">00</div><div class="countdown-txt">Hrs</div></div>
+                                <div class="countdown-item"><div class="countdown-num" id="r1-m">00</div><div class="countdown-txt">Min</div></div>
+                                <div class="countdown-item"><div class="countdown-num" id="r1-s">00</div><div class="countdown-txt">Sec</div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="stat-card card-round-2">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <div class="stat-label text-white-50"><i class="fa-solid fa-calendar-check me-2"></i>รอบที่ 2 (8-10 เม.ย.)</div>
+                                    <div class="stat-value text-white mt-1" id="round2Count" style="font-size: 2.2rem;">0</div>
+                                </div>
+                                <div class="text-end text-white-50 opacity-25">
+                                    <i class="fa-solid fa-user-check fa-3x"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="d-flex justify-content-between small text-white-50 mb-1">
+                                    <span>SCI: <b class="text-info" id="r2SciCount">0</b></span>
+                                    <span>ART: <b class="text-danger" id="r2ArtCount">0</b></span>
+                                </div>
+                                <div class="progress progress-slim">
+                                    <div id="r2SciBar" class="progress-bar progress-bar-sci" style="width: 50%"></div>
+                                    <div id="r2ArtBar" class="progress-bar progress-bar-art" style="width: 50%"></div>
+                                </div>
+                            </div>
+                            <div class="countdown-box" id="timer-r2">
+                                <div class="countdown-item"><div class="countdown-num" id="r2-d">00</div><div class="countdown-txt">Days</div></div>
+                                <div class="countdown-item"><div class="countdown-num" id="r2-h">00</div><div class="countdown-txt">Hrs</div></div>
+                                <div class="countdown-item"><div class="countdown-num" id="r2-m">00</div><div class="countdown-txt">Min</div></div>
+                                <div class="countdown-item"><div class="countdown-num" id="r2-s">00</div><div class="countdown-txt">Sec</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="list-container">
+                            <h5 class="mb-4"><i class="fa-solid fa-chart-pie me-2 text-warning"></i>สัดส่วนทีม (SCI / ART)</h5>
+                            <div style="height: 250px;"><canvas id="teamChart"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="list-container">
+                            <h5 class="mb-4"><i class="fa-solid fa-shirt me-2 text-warning"></i>ขนาดเสื้อ (Size)</h5>
+                            <div style="height: 250px;"><canvas id="sizeChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="list-container">
+                            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-secondary pb-3">
+                                <h5 class="m-0"><i class="fa-solid fa-school me-2 text-warning"></i>อันดับโรงเรียน</h5>
+                                <span class="badge bg-secondary text-white">All</span>
+                            </div>
+                            <div id="schoolListContainer" class="scroll-area"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="list-container">
+                            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom border-secondary pb-3">
+                                <h5 class="m-0"><i class="fa-solid fa-users me-2 text-info"></i>ผู้สมัครล่าสุด</h5>
+                                <span class="badge bg-secondary text-white">Last 10</span>
+                            </div>
+                            <div id="recentList" class="scroll-area"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-5 mb-4 text-white-50 small">EDUGEST ADMIN DASHBOARD © 2025</div>
+        </div>
+    </section>
+
+    <div class="modal fade" id="searchModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="searchModalLabel"><i class="fa-solid fa-magnifying-glass me-2"></i>ผลการค้นหา</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="searchResultsContainer" class="p-2">
+                        </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">ปิดหน้าต่าง</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-container">
+        <div class="print-page">
+            
+            <div class="print-header">
+                <div class="d-flex align-items-center">
+                    <img src="images/logo.jpg" class="print-logo me-3">
+                    <div>
+                        <h2 class="m-0 fw-bold">ใบลงทะเบียน (Registration)</h2>
+                        <div class="small text-muted">Edugest Camp 2025 | สำหรับเจ้าหน้าที่ (Admin Copy)</div>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold" style="font-size: 1.5rem;" id="print-id">ID: #000</div>
+                    <div id="print-date">Date: ...</div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-8">
+                    <div class="print-title mt-2">ข้อมูลผู้สมัคร</div>
+                    <div class="print-row"><span class="print-col-label">ชื่อ-นามสกุล:</span> <span class="print-col-val" id="p-name">-</span></div>
+                    <div class="print-row"><span class="print-col-label">ชื่อเล่น:</span> <span class="print-col-val" id="p-nick">-</span></div>
+                    <div class="print-row"><span class="print-col-label">โรงเรียน:</span> <span class="print-col-val" id="p-school">-</span></div>
+                    <div class="print-row"><span class="print-col-label">เบอร์โทร:</span> <span class="print-col-val" id="p-phone">-</span></div>
+                    <div class="print-row"><span class="print-col-label">Line ID:</span> <span class="print-col-val" id="p-line">-</span></div>
+                </div>
+                <div class="col-4">
+                    <div class="print-box text-center bg-light">
+                        <div class="fw-bold fs-5 mb-2" id="p-team">TEAM SCI</div>
+                        <div class="badge bg-dark text-white fs-6 mb-2" id="p-round">Round 1</div>
+                        <div class="border p-2 mt-2">
+                            <small class="d-block text-muted">เสื้อ (Size)</small>
+                            <span class="fw-bold fs-4" id="p-size">L</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="print-box">
+                <div class="print-title">ข้อมูลการชำระเงิน (Payment)</div>
+                <div class="row">
+                    <div class="col-6">
+                        <div class="print-row"><span class="print-col-label">ราคาเต็ม (Total):</span> <span class="print-col-val text-end">2,990 THB</span></div>
+                        <div class="print-row"><span class="print-col-label">มัดจำ (Deposit):</span> <span class="print-col-val text-end">1,000 THB</span></div>
+                        <div class="print-row mt-2"><span class="print-col-label fw-bold" style="font-size:1.1rem">ยอดคงเหลือ:</span> <span class="print-col-val text-end fw-bold" style="font-size:1.1rem">1,990 THB</span></div>
+                    </div>
+                    <div class="col-6">
+                         <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" style="border:1px solid black;">
+                            <label class="form-check-label text-black"> ชำระครบถ้วน (Paid in Full)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" style="border:1px solid black;">
+                            <label class="form-check-label text-black"> รับเสื้อแล้ว (Received Shirt)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="signature-area">
+                <div class="sign-box">
+                    <div class="sign-line"></div>
+                    <small>(ลงชื่อผู้สมัคร / Applicant Signature)</small>
+                </div>
+                <div class="sign-box">
+                    <div class="sign-line"></div>
+                    <small>(ลงชื่อเจ้าหน้าที่ / Staff Signature)</small>
+                </div>
+            </div>
+
+            <div class="cut-line"></div>
+
+            <div class="print-header" style="border-bottom: 1px solid #ccc; margin-bottom: 10px;">
+                <div class="d-flex align-items-center">
+                    <div>
+                        <h4 class="m-0 fw-bold">ใบเสร็จรับเงิน (Receipt)</h4>
+                        <div class="small text-muted">Edugest Camp 2025 | สำหรับผู้สมัคร (Student Copy)</div>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold" id="p2-name">Name...</div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-7">
+                    <p class="small mb-1">ได้รับเงินจาก (Received from): <span class="fw-bold" id="p2-name-full">-</span></p>
+                    <p class="small mb-1">รายการ (Description): <span id="p2-desc">Edugest Camp Registration</span></p>
+                </div>
+                <div class="col-5 text-end">
+                     <div class="border p-2">
+                        <small class="d-block text-muted">ยอดชำระหน้างาน (Paid Today)</small>
+                        <span class="fw-bold fs-4">1,990.-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="signature-area mt-3">
+                <div class="sign-box w-100 text-end">
+                    <div class="sign-line w-50 ms-auto"></div>
+                    <small>ผู้รับเงิน (Collector)</small>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const ADMIN_USER = "Edugest";
+        
+        const API_URL = "https://script.google.com/macros/s/AKfycbwb-_aarFcgNqNTf4h2BRvP-0kAeqyUv5n3PdgoLQwVRLHxnZNTFOY3HPJ4V3OwzEZ41g/exec"; 
+
+        // --- GLOBAL DATA STORAGE ---
+        let GLOBAL_DATA = [];
+        let teamChartInstance = null;
+        let sizeChartInstance = null;
+        let autoRefreshInterval = null;
+        let countdownInterval = null;
+
+        // --- TARGET DATES (2025) ---
+        const R1_DATE = new Date("2026-04-04T00:00:00").getTime();
+        const R2_DATE = new Date("2026-04-08T00:00:00").getTime();
+
+       // admin.html หรือ script.js
+
+// ฟังก์ชันเมื่อกดปุ่ม Login
+async function handleLogin() {
+    // 1. ดึงค่าที่ผู้ใช้กรอก
+    const inputPassword = document.getElementById('password').value;
+    
+    // -- [START] เริ่มเอฟเฟกต์หมุนๆ --
+    const loginBtn = document.getElementById('loginBtn');
+    const originalText = loginBtn.innerHTML; // เก็บข้อความเดิมไว้ ("เข้าสู่ระบบ")
+    
+    // เปลี่ยนปุ่มเป็นสถานะกำลังโหลด
+    loginBtn.disabled = true; // ล็อกปุ่ม
+    loginBtn.classList.add('btn-loading'); 
+    loginBtn.innerHTML = '<span class="spinner"></span> กำลังยืนยันตัวตน...'; // ใส่ตัวหมุน + ข้อความเท่ๆ
+    // -- [END] --
+
+    try {
+        // 2. ส่งรหัสไปถาม Server
+        const response = await fetch('http://localhost:3000/api/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ password: inputPassword })
+        });
+
+        const result = await response.json();
+
+        // 3. ดูคำตอบจาก Server
+        if (result.success) {
+           // แทนที่ setTimeout ข้างบนด้วยอันนี้
+Swal.fire({
+    icon: 'success',
+    title: 'ยินดีต้อนรับ!',
+    text: 'กำลังเข้าสู่ Dashboard ใน 3 วินาที...',
+    timer: 3000, // 3 วิ
+    timerProgressBar: true,
+    showConfirmButton: false,
+    willClose: () => {
+        // พอครบเวลา ให้ทำสิ่งนี้
+        document.getElementById('login-section').style.display = 'none';
+        document.getElementById('dashboard-section').style.display = 'block';
+        refreshData();
+        resetButton();
+    }
+});
+            
+        } else {
+            Swal.fire({
+                icon: 'error',                // ไอคอนกากบาท
+                title: 'เข้าสู่ระบบไม่สำเร็จ',   // หัวข้อ
+                text: result.message,         // ข้อความจาก Server (เช่น รหัสผิด)
+                confirmButtonText: 'ลองใหม่',  // ข้อความปุ่ม
+                confirmButtonColor: '#d33'    // สีปุ่มแดง
+            }); 
+            resetButton(); // รหัสผิด -> คืนค่าปุ่มให้กดใหม่ได้
+        }
+
+    } catch (error) {
+        console.error('Error:', error);
+        alert("ติดต่อ Server ไม่ได้");
+        resetButton(); // Error -> คืนค่าปุ่มให้กดใหม่ได้
+    }
+
+    // ฟังก์ชันย่อยสำหรับคืนค่าปุ่ม (ใช้ตอน Error หรือรหัสผิด)
+    function resetButton() {
+        loginBtn.disabled = false;
+        loginBtn.classList.remove('btn-loading');
+        loginBtn.innerHTML = originalText; // กลับไปเป็นคำว่า "เข้าสู่ระบบ"
+    }
+}
+
+        function logout() { clearInterval(autoRefreshInterval); clearInterval(countdownInterval); location.reload(); }
+        function startAutoRefresh() { autoRefreshInterval = setInterval(() => { refreshData(true); }, 30000); }
+        async function refreshData(isSilent = false) {
+            const icon = document.getElementById('refreshIcon');
+            if(!isSilent) icon.classList.add('fa-spin');
+            await fetchDashboardData();
+            if(!isSilent) setTimeout(() => icon.classList.remove('fa-spin'), 500);
+        }
+
+        async function fetchDashboardData() {
+            try {
+                const response = await fetch(API_URL + '?t=' + new Date().getTime());
+                const data = await response.json();
+                GLOBAL_DATA = data; // Store data globally
+                renderDashboard(data);
+                document.getElementById('loadingData').style.display = 'none';
+                document.getElementById('mainContent').style.display = 'block';
+            } catch (err) { console.error(err); }
+        }
+
+        // --- COUNTDOWN LOGIC ---
+        function startCountdowns() {
+            countdownInterval = setInterval(() => {
+                const now = new Date().getTime();
+                updateTimer(R1_DATE, now, 'r1');
+                updateTimer(R2_DATE, now, 'r2');
+            }, 1000);
+        }
+
+        function updateTimer(target, now, prefix) {
+            let distance = target - now;
+            if (distance < 0) {
+                document.getElementById(`${prefix}-d`).innerText = "00";
+                document.getElementById(`${prefix}-h`).innerText = "00";
+                document.getElementById(`${prefix}-m`).innerText = "00";
+                document.getElementById(`${prefix}-s`).innerText = "00";
+                return;
+            }
+            let days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            let hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            let minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            let seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById(`${prefix}-d`).innerText = days < 10 ? "0" + days : days;
+            document.getElementById(`${prefix}-h`).innerText = hours < 10 ? "0" + hours : hours;
+            document.getElementById(`${prefix}-m`).innerText = minutes < 10 ? "0" + minutes : minutes;
+            document.getElementById(`${prefix}-s`).innerText = seconds < 10 ? "0" + seconds : seconds;
+        }
+
+        // --- SEARCH LOGIC ---
+        function handleSearchEnter(e) {
+            if(e.key === "Enter") {
+                const query = e.target.value.trim();
+                performSearch(query);
+            }
+        }
+
+        function performSearch(query) {
+           if(!query) return;
+    const q = query.toLowerCase().trim();
+    
+    const results = GLOBAL_DATA.filter(item => {
+        const name = (item.name + " " + item.lastname).toLowerCase();
+        const school = (item.school || "").toLowerCase();
+        // แปลงเบอร์เป็น string แล้วค้นหา (เผื่อค้น 4 ตัวท้าย)
+        const phone = (item.phone || "").toString(); 
+        
+        return name.includes(q) || school.includes(q) || phone.includes(q);
+    });
+    showSearchModal(results);
+        }
+
+        function showSearchModal(results) {
+            const container = document.getElementById('searchResultsContainer');
+            let html = '';
+
+            if(results.length === 0) {
+                html = '<div class="text-center text-white-50 py-4"><i class="fa-solid fa-circle-exclamation fa-2x mb-2"></i><br>ไม่พบข้อมูลที่ค้นหา</div>';
+            } else {
+                results.forEach((user, idx) => {
+                    let teamBadge = (user.team || "").includes('SCI') 
+                        ? '<span class="badge-sci">SCI</span>' 
+                        : '<span class="badge-art">ART</span>';
+                    
+                    let roundBadge = (user.team || "").includes("8-10") 
+                        ? '<span class="badge bg-success ms-1">รอบ 2 (8-10 เม.ย.)</span>' 
+                        : '<span class="badge bg-primary ms-1">รอบ 1 (4-6 เม.ย.)</span>';
+
+                    // Convert User Object to String safely for print function
+                    const userString = encodeURIComponent(JSON.stringify(user));
+
+                    html += `
+                        <div class="search-result-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1 fw-bold text-white">${user.name} ${user.lastname}</h6>
+                                    <div class="small text-white-50 mb-1"><i class="fa-solid fa-school me-1"></i> ${user.school}</div>
+                                    <div class="small text-white-50"><i class="fa-solid fa-phone me-1"></i> ${user.phone || "-"}</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="mb-2">${teamBadge}</div>
+                                    <button class="btn btn-warning btn-sm fw-bold text-dark w-100" onclick="printUser('${userString}')">
+                                        <i class="fa-solid fa-print me-1"></i> Print
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-2 pt-2 border-top border-secondary opacity-75 small">
+                                ${roundBadge} | Size: ${user.size || "-"}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html;
+            const modal = new bootstrap.Modal(document.getElementById('searchModal'));
+            modal.show();
+        }
+
+        // --- PRINT FUNCTIONALITY (NEW) ---
+        function printUser(userEncoded) {
+            const user = JSON.parse(decodeURIComponent(userEncoded));
+            
+            // Fill Data into Print Template
+            document.getElementById('p-name').innerText = user.name + " " + user.lastname;
+            document.getElementById('p-nick').innerText = user.nickname || "-";
+            document.getElementById('p-school').innerText = user.school || "-";
+            document.getElementById('p-phone').innerText = user.phone || "-";
+            document.getElementById('p-line').innerText = user.line || "-";
+            document.getElementById('p-size').innerText = user.size || "Free";
+            
+            const isSci = (user.team || "").includes('SCI');
+            document.getElementById('p-team').innerText = isSci ? "TEAM SCIENCE" : "TEAM ART";
+            document.getElementById('p-team').style.color = isSci ? "blue" : "deeppink";
+            
+            const isR2 = (user.team || "").includes("8-10");
+            document.getElementById('p-round').innerText = isR2 ? "Round 2 (8-10 Apr)" : "Round 1 (4-6 Apr)";
+            document.getElementById('p-round').className = isR2 ? "badge bg-success text-white fs-6 mb-2" : "badge bg-primary text-white fs-6 mb-2";
+
+            document.getElementById('print-date').innerText = "Date: " + new Date().toLocaleDateString('th-TH');
+            
+            // Part 2 (Receipt)
+            document.getElementById('p2-name').innerText = user.name;
+            document.getElementById('p2-name-full').innerText = user.name + " " + user.lastname;
+            document.getElementById('p2-desc').innerText = "ค่าลงทะเบียนค่าย Edugest (ส่วนที่เหลือ)";
+
+            // Trigger Print
+            window.print();
+            setTimeout(() => {
+        const modalEl = document.getElementById('searchModal');
+        const modalInstance = bootstrap.Modal.getInstance(modalEl);
+        if (modalInstance) {
+            modalInstance.hide();
+        }
+
+        // 3. เคลียร์ช่องค้นหา และโฟกัสรอคนถัดไป
+        const searchInput = document.getElementById('searchInput');
+        searchInput.value = "";
+        searchInput.focus(); 
+    }, 1000); // 1 วินาทีหลังจากกดปริ้น ให้เคลียร์ทุกอย่าง
+        }
+
+
+        // --- DASHBOARD RENDER LOGIC ---
+        function renderDashboard(data) {
+            const total = data.length;
+            document.getElementById('totalCount').innerText = total;
+            document.getElementById('totalRevenue').innerText = (total * 2990).toLocaleString();
+
+            let schoolCounts = {};
+            let teamSci = 0, teamArt = 0;
+            let sizes = {};
+            let r1 = { count: 0, sci: 0, art: 0 };
+            let r2 = { count: 0, sci: 0, art: 0 };
+
+            data.forEach(item => {
+                const teamString = (item.team || "").toString();
+                const isSci = teamString.toUpperCase().includes('SCI');
+
+                if(teamString.includes("8-10") || teamString.includes("08-10")) {
+                    r2.count++;
+                    if(isSci) r2.sci++; else r2.art++;
+                } else {
+                    r1.count++;
+                    if(isSci) r1.sci++; else r1.art++;
+                }
+
+                let schoolName = (item.school || "ไม่ระบุ").replace(/^(โรงเรียน)/, '').trim();
+                if(schoolName === "") schoolName = "ไม่ระบุ";
+                schoolCounts[schoolName] = (schoolCounts[schoolName] || 0) + 1;
+
+                if(isSci) teamSci++; else teamArt++;
+                let s = item.size || "ไม่ระบุ";
+                sizes[s] = (sizes[s] || 0) + 1;
+            });
+
+            document.getElementById('round1Count').innerText = r1.count;
+            document.getElementById('r1SciCount').innerText = r1.sci;
+            document.getElementById('r1ArtCount').innerText = r1.art;
+            updateProgressBar('r1SciBar', 'r1ArtBar', r1.sci, r1.art);
+
+            document.getElementById('round2Count').innerText = r2.count;
+            document.getElementById('r2SciCount').innerText = r2.sci;
+            document.getElementById('r2ArtCount').innerText = r2.art;
+            updateProgressBar('r2SciBar', 'r2ArtBar', r2.sci, r2.art);
+
+            document.getElementById('schoolCount').innerText = Object.keys(schoolCounts).length;
+            renderSchoolList(schoolCounts);
+            renderRecentList(data);
+            updateCharts(teamSci, teamArt, sizes);
+        }
+
+        function updateProgressBar(idSci, idArt, valSci, valArt) {
+            let total = valSci + valArt;
+            let pSci = total > 0 ? (valSci / total) * 100 : 0;
+            let pArt = total > 0 ? (valArt / total) * 100 : 0;
+            document.getElementById(idSci).style.width = pSci + '%';
+            document.getElementById(idArt).style.width = pArt + '%';
+        }
+
+        function renderSchoolList(schoolCounts) {
+            const sortedSchools = Object.keys(schoolCounts).map(key => ({ name: key, count: schoolCounts[key] })).sort((a, b) => b.count - a.count);
+            const container = document.getElementById('schoolListContainer');
+            let html = '';
+            const maxVal = sortedSchools[0]?.count || 1;
+            sortedSchools.forEach((s, index) => {
+                let rankColor = index < 3 ? "text-warning fw-bold" : "text-white-50";
+                let percent = (s.count / maxVal) * 100;
+                html += `<div class="list-row"><div class="d-flex align-items-center w-75"><div class="${rankColor} me-3" style="width: 25px;">#${index+1}</div><div class="text-white text-truncate" style="font-size: 0.95rem;">${s.name}</div></div><div class="text-end"><div class="text-white fw-bold mb-1">${s.count}</div><div class="rank-bar-bg"><div class="rank-bar-fill" style="width: ${percent}%"></div></div></div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderRecentList(data) {
+            const recentUsers = data.slice(-15).reverse();
+            const container = document.getElementById('recentList');
+            let html = '';
+            recentUsers.forEach(user => {
+                let badge = user.team && user.team.toUpperCase().includes('SCI') ? '<span class="badge-sci">SCI</span>' : '<span class="badge-art">ART</span>';
+                let dateDisplay = (user.team || "").includes("8-10") ? "R2" : "R1";
+                const userString = encodeURIComponent(JSON.stringify(user));
+                
+                html += `
+                    <div class="list-row">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar">${user.name.charAt(0)}</div>
+                            <div>
+                                <div class="text-white fw-bold" style="font-size:0.9rem;">${user.name} ${user.lastname}</div>
+                                <div class="text-white-50 small">${user.school}</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="mb-1">${badge} <span class="badge bg-secondary" style="font-size:0.6rem">${dateDisplay}</span></div>
+                             <button class="btn btn-outline-warning btn-sm p-0 px-2" style="font-size:0.7rem;" onclick="printUser('${userString}')">
+                                <i class="fa-solid fa-print"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function updateCharts(sci, art, sizes) {
+            const ctxTeam = document.getElementById('teamChart').getContext('2d');
+            if(teamChartInstance) teamChartInstance.destroy();
+            teamChartInstance = new Chart(ctxTeam, {
+                type: 'doughnut',
+                data: {
+                    labels: ['SCI', 'ART'],
+                    datasets: [{
+                        data: [sci, art],
+                        backgroundColor: ['#0ea5e9', '#ec4899'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: 'white' } } } }
+            });
+
+            const ctxSize = document.getElementById('sizeChart').getContext('2d');
+            if(sizeChartInstance) sizeChartInstance.destroy();
+            
+            // Sort Sizes Logic (S, M, L, XL...)
+            const order = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'Free'];
+            const sortedKeys = Object.keys(sizes).sort((a,b) => {
+                return order.indexOf(a) - order.indexOf(b);
+            });
+            const sortedValues = sortedKeys.map(k => sizes[k]);
+
+            sizeChartInstance = new Chart(ctxSize, {
+                type: 'bar',
+                data: {
+                    labels: sortedKeys,
+                    datasets: [{
+                        label: 'จำนวนเสื้อ',
+                        data: sortedValues,
+                        backgroundColor: '#f97316',
+                        borderRadius: 5
+                    }]
+                },
+                options: { 
+                    maintainAspectRatio: false, 
+                    scales: { x: { ticks: { color: 'white' } }, y: { ticks: { color: 'white' } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

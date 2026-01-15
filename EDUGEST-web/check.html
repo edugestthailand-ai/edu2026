@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตรวจสอบรายชื่อ | EDUGEST</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        /* --- THEME SETUP --- */
+        :root {
+            --bg-main: #000000;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+            --brand-orange: #f97316;
+            --brand-glow: 0 0 20px rgba(249, 115, 22, 0.4);
+        }
+
+        body {
+            background-color: var(--bg-main);
+            font-family: 'Prompt', sans-serif;
+            height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+            /* พื้นหลัง Texture จุดเล็กๆ */
+            background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        /* Ambient Glow (แสงออร่า) */
+        .glow-blob { position: fixed; border-radius: 50%; filter: blur(100px); z-index: -1; opacity: 0.5; }
+        .blob-1 { top: -20%; left: -20%; width: 500px; height: 500px; background: #f97316; }
+        .blob-2 { bottom: -20%; right: -20%; width: 600px; height: 600px; background: #f97316; }
+
+        /* --- GLASS CARD --- */
+        .glass-card {
+            width: 100%; max-width: 450px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border: var(--glass-border);
+            border-top: 1px solid rgba(255,255,255,0.2); /* ขอบบนสว่างขึ้น */
+            border-radius: 30px;
+            padding: 40px 30px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            text-align: center;
+            position: relative;
+            animation: floatUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .brand-logo {
+            width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+            border: 2px solid rgba(255,255,255,0.2); margin-bottom: 20px;
+            box-shadow: var(--brand-glow); background: #fff; padding: 2px;
+        }
+
+        h3 { color: white; font-weight: 700; letter-spacing: 1px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        .sub-text { color: rgba(255,255,255,0.6); font-size: 0.9rem; margin-bottom: 30px; }
+
+        /* --- Input Field --- */
+        .input-group-glass {
+            position: relative; margin-bottom: 20px;
+        }
+        .form-control-glass {
+            width: 100%; padding: 15px 15px 15px 50px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 15px; color: white; font-size: 1.1rem;
+            letter-spacing: 1.5px; transition: 0.3s;
+            font-family: 'Inter', sans-serif;
+        }
+        .form-control-glass:focus {
+            outline: none; border-color: var(--brand-orange);
+            box-shadow: var(--brand-glow); background: rgba(0,0,0,0.6);
+        }
+        .input-icon {
+            position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+            color: rgba(255,255,255,0.5); font-size: 1.1rem;
+        }
+
+        /* --- Button --- */
+        .btn-glow {
+            width: 100%; padding: 14px;
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            border: none; border-radius: 15px;
+            color: white; font-weight: 700; font-size: 1rem;
+            text-transform: uppercase; letter-spacing: 1px;
+            box-shadow: 0 5px 20px rgba(249, 115, 22, 0.4);
+            transition: 0.3s;
+        }
+        .btn-glow:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(249, 115, 22, 0.6); color: white; }
+        .btn-glow:disabled { background: #444; box-shadow: none; cursor: not-allowed; }
+
+        /* --- Result Area --- */
+        #resultArea { display: none; margin-top: 30px; animation: slideIn 0.5s ease; }
+        
+        .result-box {
+            background: rgba(255,255,255,0.05); border-radius: 20px;
+            padding: 20px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .info-row {
+            display: flex; justify-content: space-between; margin-bottom: 12px;
+            padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .info-row:last-child { border: none; margin-bottom: 0; padding-bottom: 0; }
+        .label { color: rgba(255,255,255,0.5); font-size: 0.9rem; }
+        .value { color: white; font-weight: 500; text-align: right; }
+        
+        .status-badge {
+            background: rgba(34, 197, 94, 0.2); color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            padding: 5px 15px; border-radius: 30px; font-size: 0.8rem; font-weight: 600;
+            display: inline-flex; align-items: center; gap: 5px; margin-bottom: 15px;
+        }
+
+        /* --- Error Box --- */
+        .error-box {
+            background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5; padding: 15px; border-radius: 15px; margin-top: 20px;
+            display: none; font-size: 0.9rem;
+        }
+
+        /* Back Button */
+        .back-btn {
+            position: absolute; top: 30px; left: 30px;
+            color: rgba(255,255,255,0.6); text-decoration: none;
+            display: flex; align-items: center; gap: 8px; transition: 0.3s;
+            background: rgba(255,255,255,0.05); padding: 8px 15px; border-radius: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+
+        @keyframes floatUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="glow-blob blob-1"></div>
+    <div class="glow-blob blob-2"></div>
+
+    <a href="index.html" class="back-btn">
+        <i class="fa-solid fa-arrow-left"></i> Home
+    </a>
+
+    <div class="glass-card">
+        <img src="images/logo.jpg" class="brand-logo" alt="Logo">
+        
+        <h3>ตรวจสอบรายชื่อ</h3>
+        <p class="sub-text">SCI & ART CAMP SEASON 4</p>
+
+        <div class="input-group-glass">
+            <i class="fa-solid fa-phone input-icon"></i>
+            <input type="tel" id="phoneInput" class="form-control-glass" placeholder="08X-XXX-XXXX" maxlength="10">
+        </div>
+
+        <button onclick="checkData()" id="btnSearch" class="btn-glow">
+            <i class="fa-solid fa-magnifying-glass me-2"></i>ตรวจสอบข้อมูล
+        </button>
+
+        <div id="errorArea" class="error-box">
+            <i class="fa-solid fa-circle-exclamation me-1"></i> ไม่พบข้อมูลในระบบ
+        </div>
+
+        <div id="resultArea">
+            <div class="status-badge">
+                <i class="fa-solid fa-circle-check"></i> การสมัครสมบูรณ์
+            </div>
+
+            <div class="result-box">
+                <div class="info-row">
+                    <span class="label">ชื่อผู้สมัคร</span>
+                    <span class="value" id="resName">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">โรงเรียน</span>
+                    <span class="value text-truncate" style="max-width: 180px;" id="resSchool">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">ทีม</span>
+                    <span class="value" id="resTeam">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">ไซส์เสื้อ</span>
+                    <span class="value" id="resSize">-</span>
+                </div>
+            </div>
+
+            <div class="mt-4 text-center">
+                <small style="color: rgba(255,255,255,0.4); font-size: 0.7rem;">กรุณาบันทึกภาพหน้าจอนี้ไว้เป็นหลักฐาน</small>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ⚠️ วาง URL ของ Google Apps Script ที่ได้จากขั้นตอนที่แล้ว ตรงนี้ ⚠️
+        const API_URL = "https://script.google.com/macros/s/AKfycbwb-_aarFcgNqNTf4h2BRvP-0kAeqyUv5n3PdgoLQwVRLHxnZNTFOY3HPJ4V3OwzEZ41g/exec"; 
+
+        async function checkData() {
+            const input = document.getElementById('phoneInput');
+            const btn = document.getElementById('btnSearch');
+            const resultBox = document.getElementById('resultArea');
+            const errorBox = document.getElementById('errorArea');
+            
+            const cleanPhone = input.value.replace(/\D/g, '');
+
+            if (cleanPhone.length < 9) {
+                alert("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง");
+                return;
+            }
+
+            // UI Loading
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> กำลังตรวจสอบ...';
+            btn.disabled = true;
+            resultBox.style.display = 'none';
+            errorBox.style.display = 'none';
+
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+
+                const foundUser = data.find(user => {
+                    let dbPhone = user.phone;
+                    if(dbPhone.startsWith('66')) dbPhone = '0' + dbPhone.substring(2);
+                    return dbPhone === cleanPhone;
+                });
+
+                if (foundUser) {
+                    document.getElementById('resName').innerText = foundUser.name + ' ' + foundUser.lastname;
+                    document.getElementById('resSchool').innerText = foundUser.school;
+                    document.getElementById('resTeam').innerText = foundUser.team;
+                    document.getElementById('resSize').innerText = foundUser.size || "-";
+                    
+                    resultBox.style.display = 'block';
+                } else {
+                    errorBox.style.display = 'block';
+                }
+
+            } catch (err) {
+                console.error(err);
+                alert("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+            }
+
+            btn.innerHTML = '<i class="fa-solid fa-magnifying-glass me-2"></i>ตรวจสอบข้อมูล';
+            btn.disabled = false;
+        }
+    </script>
+
+</body>
+</html>
